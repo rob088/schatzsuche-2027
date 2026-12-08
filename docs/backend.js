@@ -299,10 +299,20 @@
     };
   }
 
+  function unconfiguredBackend() {
+    const err = { error: 'Das Tool ist noch nicht mit der Datenbank verbunden. Bitte später erneut versuchen.' };
+    return { mode: 'unconfigured', getState: async () => err, action: async () => err, sessionAction: async () => err,
+      roomAction: async () => err, heartbeat: async () => err, exportUebergabe: async () => err, onChange() { return () => {}; } };
+  }
+
   window.SZBackend = {
     create() {
       const useSb = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
-      return useSb ? supabaseBackend() : localBackend();
+      if (useSb) return supabaseBackend();
+      // Auf der öffentlichen Pages-Adresse niemals still in den Demo-Modus fallen (sonst sieht jeder
+      // nur seine eigenen Browser-Daten und jeder Code ginge). Demo nur lokal bzw. mit ?demo=1.
+      const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).get('demo') === '1';
+      return local ? localBackend() : unconfiguredBackend();
     },
     csv(rows) {
       const cols = ['zeitstempel', 'zeitstempelBerlin', 'block', 'punkt', 'entscheidung', 'zielSheetTab', 'feld', 'wert', 'verantwortlich', 'notizen', 'eingetragenVon', 'kartenId'];

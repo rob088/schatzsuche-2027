@@ -287,7 +287,7 @@ $('#clock').textContent = `jetzt ${berlinNow().txt}`;
 
 // ---------- Start ----------
 (async () => {
-  const mh = $('#modeHint'); if (mh) mh.textContent = isLocalMode ? '🧪 Lokaler Demo-Modus (Supabase noch nicht verbunden)' : '';
+  const mh = $('#modeHint'); if (mh) mh.textContent = isLocalMode ? '🧪 Lokaler Demo-Modus (Supabase noch nicht verbunden)' : (BE.mode === 'unconfigured' ? '⚠ Noch nicht mit der Datenbank verbunden.' : '');
   if (code && me) { const j = await checkCode(code); if (j) { $('#login').classList.add('hidden'); return connect(); } }
   showLogin();
 })();
