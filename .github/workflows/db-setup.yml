@@ -13,13 +13,13 @@ jobs:
         env:
           PGPASSWORD: ${{ secrets.SZ_DB_PASSWORD }}
           PGSSLMODE: require
-          PGCONNECT_TIMEOUT: "10"
+          PGCONNECT_TIMEOUT: "8"
         run: |
-          for c in "aws-0-eu-central-1.pooler.supabase.com postgres.jshzktfsegbaowvmooud" "aws-1-eu-central-1.pooler.supabase.com postgres.jshzktfsegbaowvmooud" "db.jshzktfsegbaowvmooud.supabase.co postgres"; do
-            set -- $c
-            if psql -h "$1" -p 5432 -U "$2" -d postgres -Atqc 'select 1' >/dev/null 2>&1; then echo "PGHOST=$1" >> $GITHUB_ENV; echo "PGUSER=$2" >> $GITHUB_ENV; echo "connected via $1"; exit 0; fi
-            echo "no connection via $1"
-          done
+          for r in eu-central-1 eu-central-2 eu-west-1 eu-west-2 eu-west-3 eu-north-1 us-east-1 us-east-2 us-west-1 ap-southeast-1; do for n in 0 1; do
+            h="aws-$n-$r.pooler.supabase.com"
+            if out=$(psql -h "$h" -p 5432 -U postgres.jshzktfsegbaowvmooud -d postgres -Atqc 'select 1' 2>&1); then echo "PGHOST=$h" >> $GITHUB_ENV; echo "PGUSER=postgres.jshzktfsegbaowvmooud" >> $GITHUB_ENV; echo "CONNECTED $h"; exit 0; fi
+            echo "TRY $h :: $(echo "$out" | tail -1 | cut -c1-140)"
+          done; done
           exit 1
       - name: Schema, seed, access code
         env:
