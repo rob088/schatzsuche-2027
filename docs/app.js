@@ -52,7 +52,7 @@ $('#enter').onclick = async () => {
   if (!me) return $('#loginErr').textContent = 'Bitte einen Namen wählen.';
   $('#loginErr').textContent = 'Prüfe Zugangscode …';
   const j = await checkCode(code);
-  if (!j) return $('#loginErr').textContent = 'Zugangscode stimmt nicht (oder keine Verbindung).';
+  if (!j) return $('#loginErr').textContent = BE.mode === 'unconfigured' ? 'Das Tool ist noch nicht mit der Datenbank verbunden. Bitte später erneut versuchen.' : 'Zugangscode stimmt nicht (oder keine Verbindung).';
   localStorage.setItem('sz_code', code); localStorage.setItem('sz_name', me);
   $('#login').classList.add('hidden'); connect();
 };
