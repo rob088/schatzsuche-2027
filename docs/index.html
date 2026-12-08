@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Schatzsuche 2027 · Logistik-Koordination</title>
+<meta name="theme-color" content="#0e0f15">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="overlay">
+  <div class="scroll-card">
+    <div class="compass">🧭</div>
+    <h1>Schatzsuche 2027</h1>
+    <p class="sub">Logistik-Koordination · Mo 7.12.2026 · 17:30–19:30</p>
+    <label>Zugangscode<input id="codeIn" autocomplete="off" placeholder="schatz-…"></label>
+    <p class="lbl">Wer geht an Bord?</p>
+    <div class="namepick">
+      <button data-n="Simon">Simon</button><button data-n="Lara">Lara</button><button data-n="Robin">Robin</button><button data-n="Stella">Stella</button>
+    </div>
+    <input id="nameIn" placeholder="… oder eigener Name">
+    <button id="enter" class="btn gold big">An Bord gehen ⚓</button>
+    <p id="loginErr" class="err"></p>
+    <p id="modeHint" class="modehint"></p>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <img src="plakat.jpg" alt="Simon Courtier · Neue Welt" class="poster">
+    <div class="ttl">
+      <div class="kicker">Simon Courtier · WELTVISION · Neue Welt</div>
+      <h1>Schatzsuche 2027 <span>· Logistik-Koordination</span></h1>
+    </div>
+    <div class="meta">Mo 7.12.2026 · 17:30–19:30 (Berlin) · Google Meet · <span id="clock"></span></div>
+    <div class="crew">
+      <div class="lbl">An Bord</div><div id="presence"></div>
+      <div class="me">Du: <b id="meName"></b> <button id="switchName" class="link">wechseln</button></div>
+    </div>
+    <button id="fsBtn" class="btn fsbtn" title="Vollbild an/aus (Taste F)"><span class="fsi">⛶</span> <span class="fst">Vollbild</span></button>
+  </header>
+
+  <div class="workspace">
+    <!-- LINKS: Navigation / Abschnitte -->
+    <aside class="side left">
+      <section class="panel map">
+        <div class="maphead">
+          <h2>🗺️ Schatzkarte</h2>
+        </div>
+        <div id="stations" class="stations"></div>
+        <div class="mapctl">
+          <label>Aktuelle Station
+            <select id="blockSel"><option value="">automatisch nach Uhrzeit</option></select>
+          </label>
+        </div>
+      </section>
+      <section class="panel abschnitte">
+        <h3>Abschnitte</h3>
+        <div id="blockChips" class="chips"></div>
+      </section>
+    </aside>
+
+    <!-- MITTE: Hauptbereich -->
+    <main class="center">
+      <nav class="viewtabs" role="tablist" aria-label="Bereich">
+        <button class="vt on" data-view="board" role="tab">🗺️ Board</button>
+        <button class="vt" data-view="talk" role="tab">💬 Gespräch / Planung <small id="talkCnt"></small></button>
+        <button class="vt" data-view="rooms" role="tab">🏛️ Räume <small id="roomsCnt"></small></button>
+      </nav>
+      <div id="view-board" class="view">
+      <section class="toolbar">
+        <div class="progress-wrap">
+          <div class="progress-lbl"><span id="progTxt"></span><span id="coins"></span></div>
+          <div class="progress"><div id="progBar"></div></div>
+        </div>
+        <div id="stageStats" class="stagestats"></div>
+        <div class="frow">
+          <select id="ownerSel"><option value="">Alle Verantwortlichen</option><option>Simon</option><option>Lara</option><option>Robin</option><option>Stella</option><option>Bot</option><option value="-">ohne</option></select>
+          <input id="search" placeholder="🔎 Suchen …">
+          <button id="addBtn" class="btn gold">+ Neuer Punkt</button>
+        </div>
+      </section>
+      <div id="board" class="board"></div>
+      </div>
+
+      <!-- NEU: Gespräch / Planung -->
+      <div id="view-talk" class="view talk hidden">
+        <aside class="talk-list panel">
+          <div class="talk-list-head"><h3>💬 Gespräche</h3><button id="newSessionBtn" class="btn gold">+ Neues Gespräch</button></div>
+          <div id="sessionList" class="sessionlist"></div>
+        </aside>
+        <section class="talk-main panel" id="talkMain"></section>
+      </div>
+
+      <!-- NEU: Raummanagement (Basis) -->
+      <div id="view-rooms" class="view rooms hidden">
+        <section class="toolbar rooms-toolbar">
+          <div class="progress-lbl"><b>🏛️ Raummanagement</b> <span class="muted">Basis-Entwurf · Räume werden nur eingetragen, nicht automatisch angelegt</span></div>
+          <div class="frow">
+            <select id="roomStatusSel"><option value="">Alle Status</option><option value="idee">Idee</option><option value="angefragt">Angefragt</option><option value="wartet_freigabe">Wartet auf Freigabe</option><option value="bestaetigt">Bestätigt</option></select>
+            <button id="addRoomBtn" class="btn gold">+ Raum / Ort</button>
+          </div>
+        </section>
+        <div id="roomGrid" class="roomgrid"></div>
+      </div>
+    </main>
+
+    <!-- RECHTS: Live-Aktivität / Offene Punkte -->
+    <aside class="side right">
+      <section class="panel open">
+        <h3>📌 Offene Punkte <small id="openCnt"></small></h3>
+        <div id="openList" class="openlist"></div>
+      </section>
+      <section class="panel logbook">
+        <h3>📖 Logbuch <span class="live"><i></i>live</span></h3>
+        <div id="log"></div>
+      </section>
+      <section class="panel exports">
+        <a id="expJson" class="btn" href="#">⬇ Übergabe JSON</a>
+        <a id="expCsv" class="btn" href="#">⬇ Übergabe CSV</a>
+      </section>
+      <div class="hint-fs">Vollbild: Taste <kbd>F</kbd></div>
+      <div id="modeBadge" class="modebadge hidden"></div>
+    </aside>
+  </div>
+</div>
+
+<div id="modal" class="overlay hidden">
+  <div class="scroll-card wide">
+    <button class="x" id="mClose" title="Schließen">✕</button>
+    <div class="mstage" id="mStage"></div>
+    <input id="mTitle" class="mtitle">
+    <div class="grid2">
+      <label>Agenda-Block<select id="mBlock"></select></label>
+      <label>Verantwortlich<select id="mOwner"><option value="">– offen –</option><option>Simon</option><option>Lara</option><option>Robin</option><option>Stella</option><option>Bot</option></select></label>
+    </div>
+    <label>Beschreibung / Kontext<textarea id="mDetail" rows="2"></textarea></label>
+    <label>Notizen aus der Diskussion<textarea id="mNotes" rows="3" placeholder="Was wurde gesagt?"></textarea></label>
+    <label class="dec">⚖️ Entscheidung<textarea id="mDecision" rows="2" placeholder="Was wurde entschieden? (Pflicht für die Übergabe)"></textarea></label>
+    <fieldset><legend>✖ Strukturiertes Ergebnis fürs Sheet</legend>
+      <div class="grid3">
+        <label>Ziel-Tab<select id="mTab"><option value="">–</option><option>Dashboard</option><option>Termine</option><option>Teilnehmer &amp; Anreise</option><option>Räume und Spaces</option><option>Übernachtung</option><option>Verpflegung</option><option>Kontakte vor Ort</option><option>Logistik-Status</option><option>Buchhaltung</option><option>Anleitung</option></select></label>
+        <label>Feld / Zeile<input id="mField" placeholder="z. B. WE 1 · Location 1 · Stadt"></label>
+        <label>Wert<input id="mValue" placeholder="leer = unbekannt"></label>
+      </div>
+    </fieldset>
+    <div class="msrc" id="mSrc"></div>
+    <div class="mbtns">
+      <button id="mDelete" class="btn danger">Entfernen</button>
+      <span class="sp"></span>
+      <button id="mBack" class="btn">← Zurück</button>
+      <button id="mSave" class="btn">Speichern</button>
+      <button id="mNext" class="btn gold">Speichern &amp; weiter →</button>
+    </div>
+    <p id="mErr" class="err"></p>
+  </div>
+</div>
+
+<div id="sessionModal" class="overlay hidden">
+  <div class="scroll-card">
+    <button class="x" id="sClose" title="Schließen">✕</button>
+    <h2 class="dlg-title">💬 Neues Gespräch / Planung</h2>
+    <label>Titel<input id="sTitle" placeholder="z. B. Planung Logistik WE 1"></label>
+    <label>Thema<textarea id="sTopic" rows="2" placeholder="Worum geht es?"></textarea></label>
+    <label>Station der Schatzkarte<select id="sBlock"><option value="">– keine –</option></select></label>
+    <p class="lbl">Teilnehmende</p>
+    <div class="partpick" id="sParts">
+      <button data-n="Simon">Simon</button><button data-n="Lara">Lara</button><button data-n="Robin">Robin</button><button data-n="Stella">Stella</button>
+    </div>
+    <input id="sPartsOther" placeholder="weitere, mit Komma getrennt">
+    <div class="mbtns"><span class="sp"></span><button id="sStart" class="btn gold">Gespräch starten</button></div>
+    <p id="sErr" class="err"></p>
+  </div>
+</div>
+
+<div id="endModal" class="overlay hidden">
+  <div class="scroll-card wide">
+    <button class="x" id="eClose" title="Schließen">✕</button>
+    <h2 class="dlg-title">🏁 Gespräch beenden · Ergebnis</h2>
+    <label>Zusammenfassung<textarea id="eSummary" rows="3" placeholder="Was ist das Ergebnis?"></textarea></label>
+    <div class="grid2">
+      <div><p class="lbl">⚖️ Entscheidungen (aus den Einträgen)</p><ul id="eDecisions" class="reslist"></ul></div>
+      <div><p class="lbl">✅ Todos mit Verantwortlich / Frist</p><ul id="eTodos" class="reslist"></ul></div>
+    </div>
+    <label>Offene Fragen<textarea id="eOpen" rows="3" placeholder="leer = Fragen-Einträge werden übernommen"></textarea></label>
+    <div class="mbtns"><span class="sp"></span><button id="eEnd" class="btn gold">Beenden &amp; Ergebnis speichern</button></div>
+    <p id="eErr" class="err"></p>
+  </div>
+</div>
+
+<div id="roomModal" class="overlay hidden">
+  <div class="scroll-card">
+    <button class="x" id="rClose" title="Schließen">✕</button>
+    <h2 class="dlg-title" id="rDlgTitle">🏛️ Raum / Ort</h2>
+    <label>Name<input id="rName" placeholder="Pflichtfeld"></label>
+    <label>Ort / Adresse<input id="rLocation" placeholder="leer = unbekannt"></label>
+    <div class="grid2">
+      <label>Kapazität<input id="rCapacity" placeholder="leer = unbekannt"></label>
+      <label>Status<select id="rStatus"><option value="idee">Idee</option><option value="angefragt">Angefragt</option><option value="wartet_freigabe">Wartet auf Freigabe</option><option value="bestaetigt">Bestätigt</option></select></label>
+    </div>
+    <label>Ausstattung / Notizen<textarea id="rEquipment" rows="3" placeholder="leer = unbekannt"></textarea></label>
+    <div class="mbtns"><button id="rDelete" class="btn danger">Entfernen</button><span class="sp"></span><button id="rSave" class="btn gold">Speichern</button></div>
+    <p id="rErr" class="err"></p>
+  </div>
+</div>
+
+<div id="bookingModal" class="overlay hidden">
+  <div class="scroll-card">
+    <button class="x" id="bClose" title="Schließen">✕</button>
+    <h2 class="dlg-title" id="bDlgTitle">🗓️ Belegung</h2>
+    <label>Raum<select id="bRoom"></select></label>
+    <div class="grid3">
+      <label>Datum<input id="bDate" type="date"></label>
+      <label>Von (Berlin)<input id="bFrom" type="time"></label>
+      <label>Bis (Berlin)<input id="bTo" type="time"></label>
+    </div>
+    <label>Station der Schatzkarte<select id="bBlock"><option value="">– keine –</option></select></label>
+    <label>Karte (optional)<select id="bCard"><option value="">– keine –</option></select></label>
+    <label>Notiz<input id="bNote" placeholder="optional"></label>
+    <p id="bConflict" class="conflict hidden"></p>
+    <div class="mbtns"><button id="bDelete" class="btn danger">Entfernen</button><span class="sp"></span><button id="bSave" class="btn gold">Speichern</button></div>
+    <p id="bErr" class="err"></p>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="backend.js"></script>
+<script src="app.js"></script>
+<script src="talk.js"></script>
+<script src="rooms.js"></script>
+</body></html>

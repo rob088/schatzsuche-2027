@@ -1,0 +1,54 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # config.js aus Repository-VARIABLEN (Settings → Secrets and variables → Actions → Variables).
+      # Der anon key ist öffentlich by design; trotzdem nur Variablen, keine Zugangsdaten mit Schreibrechten.
+      - name: config.js erzeugen
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = {
+              SUPABASE_URL: process.env.SUPABASE_URL || "",
+              SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || "",
+              REALTIME_TOPIC: "schatzsuche-2027",
+              POLL_MS: 3000,
+              HEARTBEAT_MS: 8000
+            };
+            fs.writeFileSync("docs/config.js", "// Automatisch erzeugt von .github/workflows/deploy.yml\nwindow.SZ_CONFIG = " + JSON.stringify(cfg, null, 2) + ";\n");
+            console.log("config.js: Supabase " + (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY ? "konfiguriert" : "NICHT konfiguriert → lokaler Demo-Modus"));
+          '
+
+      - name: Seed-Daten ausschließen
+        run: rm -f docs/mock-seed.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4

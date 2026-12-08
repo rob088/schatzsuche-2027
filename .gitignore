@@ -1,0 +1,8 @@
+# Seed-Daten (38 Karten) liegen außerhalb des Repos: /workspace/schatzsuche-seed
+data/
+supabase/seed.sql
+docs/mock-seed.json
+*.local.*
+.env
+node_modules/
+.DS_Store
