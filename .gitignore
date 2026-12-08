@@ -6,3 +6,4 @@ docs/mock-seed.json
 .env
 node_modules/
 .DS_Store
+screenshot.png
